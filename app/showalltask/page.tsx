@@ -47,6 +47,48 @@ export default function Page() {
     {/* เรียกใช้ฟังก์ชันดึงข้อมูล */}
     fetchTasks();
   }, []);
+
+  //ฟังก์ชันลบ
+  const handleDeleteClick = async (id: string, image_url: string) => {
+    //ยืนยันการลบ
+    Swal.fire({
+      title: 'ยืนยันการลบ',
+      text: 'คุณต้องการลบข้อมูลหรือไม่?',
+      icon: 'question',
+      confirmButtonText: "ยืนยัน",
+      showCancelButton: true,
+      cancelButtonText: "ยกเลิก",
+    }).then( async (result) => {
+      if(result.isConfirmed){
+        //ลบข้อมูลจากฐานข้อมูล
+        const {error: error1} = await supabase.from("task_tb").delete().eq("id", id);
+
+        //ลบรูปจาก storage
+        const {error: error2} = await supabase.storage.from("task_bk").remove([image_url.substring(image_url.lastIndexOf("/") + 1)]);
+
+        //อัปเดตข้อมูลในตาราง
+        setTasks(tasks.filter((task) => task.id !== id));
+
+        if(error1){
+          Swal.fire({
+            icon: "error",
+            title: "เกิดข้อผิดพลาด",
+            text: "ไม่สามารถลบข้อมูลได้",
+          })
+        }
+        if(error2){
+          Swal.fire({
+            icon: "error",
+            title: "เกิดข้อผิดพลาด",
+            text: "ไม่สามารถลบรูปภาพได้",
+          })
+        }
+      }
+    })
+
+    
+    
+  }
   return (
     <>
       <div className="w-3/5 mt-10 p-10 shadow-xl mx-auto border border-gray-400 rounded-xl flex flex-col justify-center items-center">
@@ -89,7 +131,16 @@ export default function Page() {
               <td className="border border-gray-500 p-2">{item.is_completed ? "เสร็จสิ้น" : "ยังไม่เสร็จ"}</td>
               <td className="border border-gray-500 p-2 text-center">{new Date(item.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</td>
               <td className="border border-gray-500 p-2 text-center">{new Date(item.updated_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</td>
-              <td className="border border-gray-500 p-2 text-center">แก้ไข | ลบ</td>
+              <td className="border border-gray-500 p-2 text-center">
+                <Link href={`/edittask/${item.id}`} className="text-green-500">
+                  แก้ไข
+                </Link>
+                {' '}|{' '}
+                <button className="cursor-pointer text-red-500"
+                        onClick={ ()=>handleDeleteClick(item.id, item.image_url)}>
+                ลบ
+                </button>
+              </td>
             </tr>
             ) )}
           </tbody>
